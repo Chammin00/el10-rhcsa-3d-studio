@@ -29,8 +29,8 @@ An interactive, walkable **3D Red Hat Enterprise Linux 10 (EX200) Certification 
 ## Quick Start
 
 ```bash
-git clone https://github.com/<your-username>/rhcsa-rhel10-3d-studio.git
-cd rhcsa-rhel10-3d-studio
+git clone https://github.com/Chammin00/el10-rhcsa-3d-studio.git
+cd el10-rhcsa-3d-studio
 python -m http.server 8092
 ```
 Open **http://localhost:8092** in your browser.
