@@ -1,0 +1,16 @@
+# Local-only copyrighted audio tracks (app falls back to built-in Web Audio synth)
+assets/sounds/bgm/*.mp3
+
+# Disabled experimental add-ons
+js/arcade_wing.js
+
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+.vscode/
+.idea/
+.env
+.env.local
+node_modules/

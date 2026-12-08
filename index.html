@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RHEL 10 RHCSA (EX200) 3D Quest Studio | Beginner to Expert</title>
+  <meta name="description" content="Interactive 3D RHEL 10 RHCSA EX200 Quest Studio with Beginner, Adept, Expert wings and a 300-point Practice Exam Simulator.">
+  <link rel="stylesheet" href="libs/xterm.css">
+  <link rel="stylesheet" href="styles.css">
+
+  <script src="libs/three.min.js"></script>
+  <script>
+    if (typeof THREE === 'undefined') {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+    }
+  </script>
+  <script src="libs/GLTFLoader.js"></script>
+  <script src="libs/studios-input-metaquest-xbox.js"></script>
+  <script src="libs/xterm.js"></script>
+  <script src="libs/xterm-addon-fit.js"></script>
+
+  <script src="js/config.js" defer></script>
+  <script src="data/rhel10_quests.js" defer></script>
+  <script src="data/room_stations.js" defer></script>
+  <script src="js/model_factory.js" defer></script>
+  <script src="js/studio_scene.js" defer></script>
+  <script src="js/lecture_hall.js" defer></script>
+  <script src="js/quiz_hub.js" defer></script>
+  <script src="js/station_modals.js" defer></script>
+  <script src="js/rhel10_xterm.js" defer></script>
+  <script src="js/terminal_engine.js" defer></script>
+</head>
+<body>
+  <div id="studio-canvas" aria-label="3D RHEL 10 Certification Vault"></div>
+
+  <!-- Top Enterprise HUD -->
+  <header class="hud-top">
+    <div class="hud-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="4 17 10 11 4 5"></polyline>
+          <line x1="12" y1="19" x2="20" y2="19"></line>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-row">
+          <span class="brand-tag">RHEL 10 · EX200</span>
+          <h1>RHCSA 3D Quest Studio</h1>
+        </div>
+        <div id="hud-xp-badge" class="brand-sub">0 XP · 0/25 QUESTS · Linux Newcomer</div>
+      </div>
+    </div>
+
+    <!-- 4 Skill-Tiered Wing Switcher -->
+    <nav id="domain-cam-pills" class="cam-pills" aria-label="Skill Wing Navigation"></nav>
+
+    <div class="hud-actions">
+      <button id="btn-lecture-hall" class="btn btn-emerald" style="background:rgba(56,189,248,0.18);border-color:#38bdf8;color:#7dd3fc;">Lecture Hall</button>
+      <button id="btn-open-workbench" class="btn btn-emerald">&gt;_ Terminal</button>
+      <button id="btn-studio-menu" class="btn btn-ghost" title="Open Studio Menu (M)">Menu [M]</button>
+    </div>
+  </header>
+
+  <!-- Collapsible Lobby 3-Step Guide Card (Zero Confusion for First-Time Visitors) -->
+  <aside id="lobby-guide-card" class="lobby-guide" aria-label="Lobby Quick Guide">
+    <div class="lg-head">
+      <span>START HERE · 3-STEP PATH</span>
+      <button type="button" id="btn-toggle-lobby-guide" class="lg-toggle" onclick="const c=document.getElementById('lobby-guide-card'); c.classList.toggle('collapsed'); this.textContent=c.classList.contains('collapsed')?'Guide ?':'Hide';">Hide</button>
+    </div>
+    <ol class="lg-steps">
+      <li><strong>Learn:</strong> Click <em>Lecture Hall (10 Modules)</em> in the top bar.</li>
+      <li><strong>Practice:</strong> Follow <span style="color:#10b981;">Green</span> (Beginner) -&gt; <span style="color:#f59e0b;">Amber</span> (Adept) -&gt; <span style="color:#ef4444;">Red</span> (Expert) portals.</li>
+      <li><strong>Test:</strong> Enter <span style="color:#06b6d4;">Cyan</span> (Practice Exam) and score 210/300.</li>
+    </ol>
+    <div class="lg-foot">Progress auto-saves locally. Click <strong>Mastery Codex</strong> to export your transcript.</div>
+  </aside>
+
+  <!-- Prominent Floating Hero Action Dock (So New Users Immediately Spot the Terminal & Exam) -->
+  <div class="hero-dock" aria-label="Primary Studio Actions">
+    <button id="hero-open-terminal" class="hero-cta hero-cta-primary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+        <polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line>
+      </svg>
+      <span>Open RHEL 10 Terminal &amp; Quests</span>
+    </button>
+    <button id="hero-open-exam" class="hero-cta hero-cta-exam">
+      <span>Launch Practice Exam Simulator (300 pts)</span>
+    </button>
+  </div>
+
+  <!-- iPad / Mobile Touch Mobility Overlay (Auto-shows on touch devices or ?touch=1) -->
+  <div id="touch-controls" class="touch-controls hidden" aria-label="Touch Movement Controls">
+    <div id="touch-stick-zone" class="touch-stick-zone">
+      <div id="touch-stick-knob" class="touch-stick-knob"></div>
+    </div>
+    <div class="touch-action-pad">
+      <button id="touch-btn-use" class="touch-btn touch-use">USE</button>
+      <button id="touch-btn-jump" class="touch-btn touch-jump">JUMP</button>
+    </div>
+  </div>
+
+  <!-- Portal Warp Transition Overlay -->
+  <div id="portal-warp-flash" class="portal-warp hidden" aria-hidden="true">
+    <div id="portal-warp-label" class="portal-warp-label">WARPING TO TRIAL CHAMBER...</div>
+  </div>
+
+  <!-- Proximity Prompt & Toast Notification -->
+  <div id="proximity-prompt" class="proximity-pill hidden"></div>
+  <div id="studio-toast" class="studio-toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Clean Minimal Bottom 3D Controls Bar -->
+  <footer class="hud-bottom">
+    <div class="hud-hint">
+      <span><kbd>WASD</kbd> Walk</span>
+      <span><kbd>E</kbd> Use</span>
+      <span><kbd>M</kbd> Menu</span>
+    </div>
+    <div class="hud-controls">
+      <button id="btn-view-mode" class="btn-mini">3rd Person [V]</button>
+    </div>
+  </footer>
+
+  <!-- Clean Studio Menu Screen ([M]) -->
+  <div id="studio-menu-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Studio Menu">
+    <div class="modal-card studio-menu-card">
+      <div class="modal-head">
+        <div>
+          <span class="brand-tag">STUDIO MENU · [M]</span>
+          <h3 style="margin-top:4px;">Tools, Progress &amp; Camera Controls</h3>
+        </div>
+        <button type="button" id="btn-close-studio-menu" class="btn btn-ghost">Close [ESC]</button>
+      </div>
+      <div class="menu-section-label">Learning &amp; Progress</div>
+      <div class="menu-grid">
+        <button type="button" id="btn-quiz-hub" class="btn btn-emerald menu-tile" style="background:rgba(212,175,55,0.2);border-color:#d4af37;color:#f5dc84;">Quick-Fire Quiz Hub (4 Modes)</button>
+        <button type="button" class="btn btn-emerald menu-tile" onclick="window.rhcsaLectureHall?.open(10); document.getElementById('studio-menu-modal')?.classList.add('hidden');">Bash Scripting Mastery</button>
+        <button id="btn-codex" class="btn btn-ghost menu-tile" title="View Mastery Analytics & Achievements">Mastery Codex &amp; Export</button>
+        <button id="btn-guides" class="btn btn-ghost menu-tile">EX200 Cheat Sheets</button>
+        <button id="btn-start-guide" class="btn btn-ghost menu-tile">Start Guide / Onboarding</button>
+        <button id="btn-focus-2d" class="btn btn-ghost menu-tile" title="Toggle Low-GPU 2D Mode (F)">2D Focus Mode [F]</button>
+      </div>
+      <div class="menu-section-label">Camera &amp; Audio</div>
+      <div class="menu-grid">
+        <button id="btn-autopan" class="btn btn-ghost menu-tile">Pan: OFF [P]</button>
+        <button id="btn-tour" class="btn btn-ghost menu-tile">Grand Tour [T]</button>
+        <button id="btn-audio" class="btn btn-ghost menu-tile">Audio: OFF</button>
+        <button id="btn-jump" class="btn btn-ghost menu-tile">Jump [Space]</button>
+      </div>
+      <div class="menu-section-label">Avatar Suit Skin</div>
+      <div class="menu-grid" style="grid-template-columns:repeat(5,1fr);">
+        <button type="button" class="btn btn-ghost menu-tile" onclick="window.rhel10App?.scene?.setAvatarSkin(null)">Classic</button>
+        <button type="button" class="btn btn-ghost menu-tile" style="border-color:#10b981;color:#6ee7b7;" onclick="window.rhel10App?.scene?.setAvatarSkin(0x10b981)">Emerald</button>
+        <button type="button" class="btn btn-ghost menu-tile" style="border-color:#f59e0b;color:#fde68a;" onclick="window.rhel10App?.scene?.setAvatarSkin(0xf59e0b)">Amber</button>
+        <button type="button" class="btn btn-ghost menu-tile" style="border-color:#ef4444;color:#fca5a5;" onclick="window.rhel10App?.scene?.setAvatarSkin(0xef4444)">Crimson</button>
+        <button type="button" class="btn btn-ghost menu-tile" style="border-color:#06b6d4;color:#67e8f9;" onclick="window.rhel10App?.scene?.setAvatarSkin(0x06b6d4)">Cyan</button>
+      </div>
+      <div class="menu-controls-foot">
+        <strong>Controls:</strong> WASD/Arrows Walk · Shift Sprint · Drag Look · Scroll FOV · [0]-[4] Jump Wings · Xbox &amp; Touch Ready<br>
+        <span style="color:#94a3b8;">Created by <strong>Chase</strong> · Open Source (MIT) · Independent Enterprise Linux 10 Study Studio (not affiliated with Red Hat, Inc.)</span>
+      </div>
+    </div>
+  </div>
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      const menu = document.getElementById('studio-menu-modal');
+      const toggleMenu = (force) => {
+        if (!menu) return;
+        const show = typeof force === 'boolean' ? force : menu.classList.contains('hidden');
+        menu.classList.toggle('hidden', !show);
+      };
+      document.getElementById('btn-studio-menu')?.addEventListener('click', () => toggleMenu());
+      document.getElementById('btn-close-studio-menu')?.addEventListener('click', () => toggleMenu(false));
+      menu?.addEventListener('click', (e) => { if (e.target === menu) toggleMenu(false); });
+      ['btn-codex', 'btn-guides', 'btn-start-guide', 'btn-focus-2d'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('click', () => toggleMenu(false));
+      });
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+        if (e.code === 'KeyM') toggleMenu();
+        if (e.key === 'Escape' && menu && !menu.classList.contains('hidden')) toggleMenu(false);
+      });
+    });
+  </script>
+
+  <!-- Large, Prominent RHEL 10 Quest & Terminal Workbench -->
+  <aside id="quest-workbench" class="workbench" aria-label="RHEL 10 Interactive Quest Terminal">
+    <div class="wb-sidebar">
+      <div class="wb-side-head">
+        <h2>Skill Wings &amp; Quests</h2>
+        <select id="wing-filter" aria-label="Filter quests by skill wing">
+          <option value="all">All Skill Levels (25 Quests)</option>
+          <option value="beginner">1. Beginner Wing (New to Linux · Free)</option>
+          <option value="adept">2. Adept Wing (RHCSA Core)</option>
+          <option value="expert">3. Expert Wing (Quadlets &amp; SELinux)</option>
+        </select>
+      </div>
+      <div id="quest-list" class="quest-list"></div>
+    </div>
+
+    <div class="wb-main">
+      <div class="wb-top">
+        <div>
+          <div id="q-meta" class="q-meta">BEGINNER WING · node1.domain.example.com</div>
+          <h2 id="q-title" class="q-title">Select a Quest</h2>
+        </div>
+        <div class="wb-top-btns">
+          <button id="btn-redo-quest" class="btn-mini btn-accent" title="Reset and redo this lab from Step 1">Redo</button>
+          <button id="btn-reboot-check" class="btn-mini" title="Audit EX200 post-reboot persistence traps">Reboot Check</button>
+          <button id="btn-how-term" class="btn-mini">How This Works</button>
+          <button id="btn-hint" class="btn-mini">Hints</button>
+          <button id="btn-solution" class="btn-mini">Solution</button>
+          <button id="btn-expand-term" class="btn-mini">Expand Terminal</button>
+          <button id="btn-close-workbench" class="btn-mini btn-close-wb">Step Back to Room</button>
+        </div>
+      </div>
+
+      <!-- Detailed In-Terminal Guide (Never Assume the User Knows Linux!) -->
+      <div id="term-how-guide" class="term-how-guide hidden"></div>
+
+      <!-- Subject Room Question Tabs (Only the 2-4 questions for this room!) -->
+      <div id="room-quest-tabs" class="room-q-tabs hidden"></div>
+
+      <!-- Live Time Trial Telemetry Bar (Shown in Time Trial Mode) -->
+      <div id="tt-telemetry-bar" class="tt-bar hidden">
+        <div class="tt-pill">TIME TRIAL</div>
+        <div class="tt-stat">TIME: <strong id="tt-clock">00:00.0</strong></div>
+        <div class="tt-stat">PAR: <strong id="tt-par">45.0s</strong></div>
+        <div class="tt-stat">ACCURACY: <strong id="tt-acc">100%</strong></div>
+        <div class="tt-stat">PB: <strong id="tt-pb">--</strong></div>
+        <div class="tt-btns">
+          <button id="btn-tt-start" class="btn btn-emerald">Start Time Trial</button>
+          <button id="btn-tt-restart" class="btn-mini btn-accent hidden">Restart Run</button>
+        </div>
+      </div>
+
+      <!-- SIDE-BY-SIDE SPLIT-SCREEN EXAM WORKBENCH (Left: Crisp Question & Steps | Right: Full-Height Live Terminal) -->
+      <div class="wb-split-grid">
+        <div class="wb-brief">
+          <div id="q-beginner-tip" class="beginner-banner hidden"></div>
+          <p id="q-desc" class="q-desc"></p>
+          <div id="q-checklist" class="q-checklist"></div>
+          <div id="q-hint-box" class="q-callout hint hidden"></div>
+          <div id="q-solution-box" class="q-callout sol hidden"></div>
+          <div id="q-mastery-banner" class="mastery-banner hidden"></div>
+        </div>
+
+        <div class="wb-term-col">
+          <!-- Clickable Beginner Guided Command Chips -->
+          <div id="quick-command-chips" class="chip-bar hidden"></div>
+
+          <!-- STATE-OF-THE-ART XTERM.JS TERMINAL (100% FULL HEIGHT) -->
+          <div class="term-shell">
+            <div class="term-bar">
+              <span class="term-dot red"></span>
+              <span class="term-dot amber"></span>
+              <span class="term-dot green"></span>
+              <span class="term-title">RHEL 10.0 (Coughlan) — Interactive Bash Terminal</span>
+              <span class="term-kbd-hint"><kbd>Tab</kbd> Complete · <kbd>Ctrl+L</kbd> Clear · <kbd>Up/Down</kbd> History</span>
+              <span id="term-live-badge" class="term-live-badge">XTERM READY</span>
+            </div>
+            <div id="flag-decoder-ribbon" class="flag-decoder-ribbon"></div>
+            <div id="xterm-host" class="xterm-stage" aria-label="RHEL 10 xterm.js Interactive Terminal"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- WELCOME / FEATURE OVERVIEW MODAL (Shown on Login unless "Always Skip" is checked) -->
+  <div id="onboarding-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card onboard-card">
+      <div class="modal-head">
+        <div>
+          <span class="brand-tag">ENTERPRISE LINUX 10 · EX200 3D STUDIO</span>
+          <h2 style="margin-top:6px;">Everything You Can Do Here</h2>
+        </div>
+        <button class="btn btn-ghost" data-start-wing="explore">Enter 3D Vault -&gt;</button>
+      </div>
+
+      <!-- 6 Highlighted App Capabilities -->
+      <div class="feature-overview-grid">
+        <div class="fo-item">
+          <strong>1. 10-Module Lecture Hall</strong>
+          <span>30-second bullet lessons, audio read-aloud &amp; built-in hands-on practice.</span>
+        </div>
+        <div class="fo-item">
+          <strong>2. Split-Screen Linux Terminal</strong>
+          <span>Real xterm.js shell with "DO THIS NOW" step cards, Insert, Do It For Me &amp; Redo.</span>
+        </div>
+        <div class="fo-item">
+          <strong>3. Walkable 3D Vault &amp; NPCs</strong>
+          <span>Explore 4 color-coded wings, wall cheat-sheets &amp; 2-story subject rooms.</span>
+        </div>
+        <div class="fo-item">
+          <strong>4. 300-Pt Timed Mock Exam</strong>
+          <span>3-hour Node 1 + Node 2 EX200 simulator with task flagging &amp; auto-grader.</span>
+        </div>
+        <div class="fo-item">
+          <strong>5. Auto-Saved Progress &amp; Export</strong>
+          <span>Earn XP, unlock 3D avatar ranks &amp; export your Mastery Codex as Markdown.</span>
+        </div>
+        <div class="fo-item">
+          <strong>6. Controller, Mobile &amp; 2D [F]</strong>
+          <span>Pair any Xbox/Bluetooth controller (sticks move/look, A interacts, LB/RB cycle wings), use Touch, or toggle 2D [F].</span>
+        </div>
+      </div>
+
+      <div class="onboard-grid">
+        <button class="level-card lvl-beg" data-start-wing="lecture-hall">
+          <div class="lvl-tag">STEP 1 · START HERE</div>
+          <h3>10-Module Lecture Hall</h3>
+          <p>Brand new or need a fast refresher? Learn all 10 EX200 domains with live practice.</p>
+          <span class="lvl-cta">Open Lecture Hall -&gt;</span>
+        </button>
+
+        <button class="level-card lvl-adp" data-start-wing="beginner">
+          <div class="lvl-tag">WING 1 · FOUNDATIONS</div>
+          <h3>Beginner &amp; Core Wings</h3>
+          <p>Walk into Green, Amber, and Red wings for 25+ guided Split-Screen Terminal labs.</p>
+          <span class="lvl-cta">Enter 3D Wings -&gt;</span>
+        </button>
+
+        <button class="level-card lvl-exp" data-start-wing="expert">
+          <div class="lvl-tag">WING 3 · RHEL 10 MASTERY</div>
+          <h3>Expert Wing (SELinux &amp; LVM)</h3>
+          <p>Master Port 82 SELinux, Flatpak, Quadlets, rd.break recovery, Autofs &amp; Timers.</p>
+          <span class="lvl-cta">Start Expert Wing -&gt;</span>
+        </button>
+
+        <button class="level-card lvl-exm" data-start-wing="exam-sim">
+          <div class="lvl-tag">WING 4 · 300-PT EXAM</div>
+          <h3>Practice Exam Simulator</h3>
+          <p>Full 3-hour timed EX200 mock exam across Node 1 &amp; Node 2 (210/300 to pass).</p>
+          <span class="lvl-cta">Launch Exam Simulator -&gt;</span>
+        </button>
+      </div>
+
+      <label class="skip-welcome-row">
+        <input type="checkbox" id="chk-skip-welcome">
+        <span>Always skip this welcome screen on startup (you can reopen it anytime from <strong>Menu [M] -> Start Guide</strong>)</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- DEDICATED PRACTICE EXAM SIMULATOR WING (FULLSCREEN WORKSTATION) -->
+  <div id="exam-simulator-modal" class="exam-overlay hidden" role="dialog" aria-modal="true">
+    <div class="exam-header">
+      <div class="exam-h-left">
+        <span class="brand-tag">WING 4 · EX200 EXAM ARENA</span>
+        <h2>RHEL 10 RHCSA Practice Exam Simulator</h2>
+        <span id="sim-progress-label" class="exam-prog">0/19 Tasks Completed</span>
+      </div>
+      <div class="exam-h-right">
+        <div class="exam-timer-box">TIME LEFT: <strong id="sim-timer-display">03:00:00</strong></div>
+        <button id="btn-flag-task" class="btn btn-ghost">Flag for Review</button>
+        <button id="btn-grade-exam" class="btn btn-emerald">Grade My Exam (300 pts)</button>
+        <button id="btn-close-exam" class="btn btn-crimson">Exit to 3D Vault</button>
+      </div>
+    </div>
+
+    <div id="exam-grade-report" class="exam-grade-wrap hidden"></div>
+
+    <div class="exam-body">
+      <div class="exam-sidebar">
+        <div class="node-tabs">
+          <button class="node-tab active" data-node="node1">Node 1 (.250.10)</button>
+          <button class="node-tab" data-node="node2">Node 2 (.250.11)</button>
+        </div>
+        <div id="exam-task-grid" class="exam-task-grid"></div>
+      </div>
+
+      <div class="exam-main">
+        <div class="exam-brief">
+          <h3 id="exam-task-heading">Select an Exam Task</h3>
+          <p id="exam-task-desc"></p>
+          <div id="exam-checklist" class="q-checklist"></div>
+        </div>
+        <div class="term-shell exam-term-shell">
+          <div class="term-bar">
+            <span class="term-dot red"></span>
+            <span class="term-dot amber"></span>
+            <span class="term-dot green"></span>
+            <span class="term-title">EX200 Live Exam TTY — RHEL 10.0 (Coughlan) · xterm.js</span>
+            <span class="term-kbd-hint"><kbd>Tab</kbd> Autocomplete · <kbd>Ctrl+L</kbd> Clear</span>
+            <span class="term-live-badge">EXAM MODE</span>
+          </div>
+          <div id="exam-xterm-host" class="xterm-stage" aria-label="EX200 Exam xterm.js Terminal"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Giant Station Modal (Lecture, Notes, Mini-Game, Notepad, Break/Fix, Flashcards, Visualizer, Man Explorer) -->
+  <div id="station-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card station-card">
+      <div class="modal-head">
+        <div>
+          <span id="station-modal-badge" class="brand-tag">STATION</span>
+          <h3 id="station-modal-title" style="margin-top:5px;">Station</h3>
+        </div>
+        <button id="btn-close-station" class="btn btn-ghost">Step Back to Room</button>
+      </div>
+      <div id="station-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Guided Interactive Vim Editor Modal (Full Step-by-Step Mode & Keystroke Reference) -->
+  <div id="vim-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card vim-card">
+      <div class="modal-head">
+        <div>
+          <h3 id="vim-filename">VIM</h3>
+          <div class="vim-sub-man">Required man pages: <code>man 1 vim</code> · <code>man 1 vimtutor</code> · <code>man 5 fstab</code></div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-vim-save" class="btn btn-emerald">:wq Save &amp; Quit</button>
+          <button id="btn-vim-cancel" class="btn btn-ghost">:q! Abort Without Saving</button>
+        </div>
+      </div>
+      <div class="vim-guide-strip">
+        <div class="vg-step"><strong>1. INSERT MODE:</strong> Press <kbd>i</kbd> (insert), <kbd>a</kbd> (append), or <kbd>o</kbd> (new line) to type text.</div>
+        <div class="vg-step"><strong>2. NORMAL MODE:</strong> Press <kbd>Esc</kbd> anytime -> <kbd>dd</kbd> delete line · <kbd>yy</kbd> copy · <kbd>p</kbd> paste · <kbd>u</kbd> undo · <kbd>/text</kbd> search · <kbd>gg</kbd>/<kbd>G</kbd> top/bottom.</div>
+        <div class="vg-step"><strong>3. SAVE OR QUIT:</strong> In Normal mode type <kbd>:w</kbd> (save), <kbd>:wq</kbd> (save &amp; quit), <kbd>:q!</kbd> (force quit without saving), or <kbd>:set nu</kbd> (line numbers).</div>
+      </div>
+      <textarea id="vim-textarea" spellcheck="false"></textarea>
+      <div class="vim-cmd-bar">
+        <span id="vim-mode-pill" class="vim-mode-pill">-- INSERT --</span>
+        <input id="vim-ex-input" type="text" placeholder="Vim command bar: type :wq, :w, :q!, or :set nu and press Enter..." spellcheck="false" />
+        <button id="btn-vim-ex-run" class="btn-mini btn-accent">Run :cmd</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive NetworkManager TUI (nmtui) Modal -->
+  <div id="nmtui-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card nmtui-card">
+      <div class="nmtui-header">
+        <span>NetworkManager TUI (nmtui) — RHEL 10.0</span>
+        <button id="btn-nmtui-cancel" class="btn-mini">&lt;Quit&gt;</button>
+      </div>
+      <div class="nmtui-body">
+        <div class="nmtui-section">
+          <div class="nmtui-sec-title">1. Set System Hostname (/etc/hostname)</div>
+          <label class="nmtui-field">
+            <span>Hostname</span>
+            <input id="nmtui-hostname" type="text" placeholder="e.g. primary.net1.example.com" spellcheck="false" />
+          </label>
+        </div>
+
+        <div class="nmtui-section">
+          <div class="nmtui-sec-title">2. Edit Connection Profile — Ethernet (enp1s0)</div>
+          <div class="nmtui-grid">
+            <label class="nmtui-field">
+              <span>Profile Name</span>
+              <input id="nmtui-profile" type="text" value="enp1s0" readonly />
+            </label>
+            <label class="nmtui-field">
+              <span>IPv4 CONFIGURATION</span>
+              <select id="nmtui-method">
+                <option value="manual">&lt;Manual&gt;</option>
+                <option value="auto">&lt;Automatic (DHCP)&gt;</option>
+              </select>
+            </label>
+            <label class="nmtui-field">
+              <span>Addresses (IP/CIDR)</span>
+              <input id="nmtui-ip" type="text" placeholder="e.g. 172.25.250.11/24" spellcheck="false" />
+            </label>
+            <label class="nmtui-field">
+              <span>Gateway</span>
+              <input id="nmtui-gw" type="text" placeholder="e.g. 172.25.250.254" spellcheck="false" />
+            </label>
+            <label class="nmtui-field">
+              <span>DNS Servers</span>
+              <input id="nmtui-dns" type="text" placeholder="e.g. 172.25.250.220" spellcheck="false" />
+            </label>
+            <label class="nmtui-check">
+              <input id="nmtui-autoconnect" type="checkbox" checked />
+              <span>[X] Automatically connect &amp; Activate connection now</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="nmtui-footer">
+          <span class="nmtui-note">Writes keyfile to <code>/etc/NetworkManager/system-connections/enp1s0.nmconnection</code></span>
+          <div style="display:flex;gap:8px;margin-left:auto;">
+            <button id="btn-nmtui-cancel-2" class="btn btn-ghost">&lt;Cancel&gt;</button>
+            <button id="btn-nmtui-apply" class="btn btn-emerald">&lt;OK — Apply &amp; Activate&gt;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Study Guides Modal -->
+  <div id="guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>RHEL 10 Study Guides &amp; Beginner Primer</h3>
+        <button id="btn-close-guides" class="btn btn-ghost">Close</button>
+      </div>
+      <div id="guide-content" class="guide-grid"></div>
+    </div>
+  </div>
+
+  <!-- Game Master Mastery Codex & Achievements Modal -->
+  <div id="codex-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card codex-card">
+      <div class="modal-head">
+        <div>
+          <span class="brand-tag">SCHOLARLY READINESS &amp; GAME MASTER CODEX</span>
+          <h3 style="margin-top:5px;">RHCSA EX200 Mastery Analytics &amp; Achievements</h3>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-export-codex" class="btn btn-emerald">Export Transcript (.md)</button>
+          <button id="btn-close-codex" class="btn btn-ghost">Close</button>
+        </div>
+      </div>
+      <div id="codex-body"></div>
+    </div>
+  </div>
+</body>
+</html>
