@@ -8,12 +8,32 @@ window.STUDIO_CONFIG = {
   osRelease: 'Red Hat Enterprise Linux 10.0 (Coughlan)',
   kernelVersion: '6.12.0-55.el10.x86_64',
   version: '2.1.0',
-  openAccessPortfolio: true,
+  openAccessPortfolio: false,
 
-  // Legacy schema kept minimal for compatibility with terminal_engine.js
-  pricing: { lifetimePrice: 'Free', lifetimeCompareAt: '', allAccessPrice: 'Free' },
-  licensing: { provider: 'open', previewCodes: [], keyPattern: /.*/ },
-  freeQuestIds: [],
+  pricing: {
+    lifetimePrice: '$39',
+    lifetimeCompareAt: '$79',
+    allAccessPrice: '$19/mo',
+    checkoutUrlLifetime: 'https://gumroad.com/l/wsfeu',
+    checkoutUrlAllAccess: 'https://gumroad.com/l/wsfeu'
+  },
+  licensing: {
+    provider: 'api', // Verified server-side via Vercel /api/verify-license (Gumroad / Lemon Squeezy / VIP)
+    verifyEndpoint: '/api/verify-license'
+  },
+  freeQuestIds: [
+    'beg-nav-files',
+    'beg-cd-vim-man',
+    'beg-create-manage',
+    'beg-permissions',
+    'beg-dnf-basics',
+    'beg-systemctl-basics',
+    'rhel10-dnf5-repos',
+    'rhel10-nmcli-static',
+    'rhel10-lvm-create',
+    'rhel10-selinux-port82',
+    'rhel10-podman-quadlet'
+  ],
 
   ranks: [
     { minXp: 0,    title: 'Linux Newcomer',         badge: 'LVL 1' },

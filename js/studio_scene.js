@@ -658,18 +658,18 @@
         { type: 'open_start_guide', title: 'Linux Mentor — Start Guide' }
       );
 
-      // SE: RHEL 10 Security Showcase (Server Rack + DamagedHelmet.glb)
+      // SE: RHEL 10 Security Showcase (Commercial-Safe PrimaryIonDrive.glb Reactor Core)
       const se = new THREE.Group();
       se.position.set(5.6, 0, 5.6);
       se.rotation.y = -3 * Math.PI / 4;
       if (this.models) {
         se.add(this.models.createSculptedPedestal(1.05, 0.9, 0xee0000));
-        this.models.loadGLB('assets/models/DamagedHelmet.glb').then((gltf) => {
-          const h = gltf.scene.clone(true);
-          h.scale.setScalar(0.68);
-          h.position.set(0, 1.85, 0);
-          se.add(h);
-          this.animatedMeshes.push({ mesh: h, type: 'core', baseY: 1.85 });
+        this.models.loadGLB('assets/models/PrimaryIonDrive.glb').then((gltf) => {
+          const core = gltf.scene.clone(true);
+          core.scale.setScalar(0.55);
+          core.position.set(0, 1.9, 0);
+          se.add(core);
+          this.animatedMeshes.push({ mesh: core, type: 'core', baseY: 1.9 });
         }).catch(() => {});
       }
       this.palaceGroup.add(se);
@@ -1442,14 +1442,19 @@
 
       } else {
         // BIOME 3: CRIMSON CYBER-CITADEL
-        // Real AAA Khronos DamagedHelmet.glb PBR Hero Centerpiece!
-        this.models.loadGLB('assets/models/DamagedHelmet.glb').then((gltf) => {
+        // Commercial-Safe Animated PrimaryIonDrive.glb Hero Reactor Core
+        this.models.loadGLB('assets/models/PrimaryIonDrive.glb').then((gltf) => {
           if (!this.inChamber || this.activeRoom?.wing?.id !== 'expert') return;
-          const helmet = gltf.scene.clone(true);
-          helmet.scale.setScalar(1.55);
-          helmet.position.set(0, 2.7, 0);
-          g.add(helmet);
-          this.chamber.biomeAnimItems.push({ mesh: helmet, kind: 'spinY', speed: 0.5 });
+          const core = gltf.scene.clone(true);
+          core.scale.setScalar(1.25);
+          core.position.set(0, 2.7, 0);
+          g.add(core);
+          if (gltf.animations?.length) {
+            const mixer = this.models.registerMixer(new THREE.AnimationMixer(core));
+            gltf.animations.forEach((clip) => mixer.clipAction(clip).play());
+            this.biomeMixers.push(mixer);
+          }
+          this.chamber.biomeAnimItems.push({ mesh: core, kind: 'spinY', speed: 0.65 });
         }).catch(() => {});
 
         // 4 Enterprise Server Racks tucked into between-bay column alcoves (±PI/8, ±5PI/8) + Curved Overhead Conduits

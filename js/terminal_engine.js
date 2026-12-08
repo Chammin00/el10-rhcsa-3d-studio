@@ -1341,25 +1341,43 @@
     async activateLicenseKey() {
       const input = document.getElementById('license-key-input');
       const msg = document.getElementById('license-msg');
-      const key = (input?.value || '').trim().toUpperCase();
+      const btn = document.getElementById('btn-activate-key');
+      const key = (input?.value || '').trim();
       if (!key) {
-        msg.textContent = 'Enter a license key (or preview code RHCSA10-PREVIEW).';
+        msg.textContent = 'Enter your Pro license key from Gumroad or Lemon Squeezy.';
         msg.className = 'lic-msg err';
         return;
       }
-      const lic = this.config.licensing;
-      let valid = lic.previewCodes.includes(key) || lic.keyPattern.test(key);
-      if (valid) {
-        this.state.isPro = true;
-        this.state.licenseKey = key;
-        this.saveState();
-        this.renderExamTaskGrid();
-        msg.textContent = 'Pro Vault unlocked! All wings and the full EX200 Practice Exam are active.';
-        msg.className = 'lic-msg ok';
-        setTimeout(() => document.getElementById('upgrade-modal')?.classList.add('hidden'), 900);
-      } else {
-        msg.textContent = 'Invalid key format. Expected RHCSA10-XXXX-XXXX.';
+
+      const endpoint = this.config.licensing?.verifyEndpoint || '/api/verify-license';
+      if (btn) btn.disabled = true;
+      msg.textContent = 'Verifying license key with server...';
+      msg.className = 'lic-msg';
+
+      try {
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ licenseKey: key })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data.valid) {
+          this.state.isPro = true;
+          this.state.licenseKey = key;
+          this.saveState();
+          this.renderExamTaskGrid();
+          msg.textContent = 'Pro Vault unlocked! All wings and the full EX200 Practice Exam are active.';
+          msg.className = 'lic-msg ok';
+          setTimeout(() => document.getElementById('upgrade-modal')?.classList.add('hidden'), 900);
+        } else {
+          msg.textContent = data.error || 'Invalid license key. Please check your purchase email.';
+          msg.className = 'lic-msg err';
+        }
+      } catch (_) {
+        msg.textContent = 'Unable to reach license server. Run via Vercel deployment to verify live keys.';
         msg.className = 'lic-msg err';
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
