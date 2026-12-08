@@ -1,5 +1,5 @@
 /**
- * Enterprise Linux 10 (EX200) 3D Quest Studio — Configuration
+ * Enterprise Linux 10 (EX200) 3D Quest Studio — Commercial Pro Configuration
  */
 window.STUDIO_CONFIG = {
   brandName: 'ANTIGRAVITY LABS',
@@ -17,7 +17,7 @@ window.STUDIO_CONFIG = {
     checkoutUrlAllAccess: 'https://gumroad.com/l/wsfeu'
   },
   licensing: {
-    provider: 'api', // Verified server-side via Vercel /api/verify-license (Gumroad / Lemon Squeezy / VIP)
+    provider: 'api',
     verifyEndpoint: '/api/verify-license'
   },
   freeQuestIds: [
@@ -43,3 +43,46 @@ window.STUDIO_CONFIG = {
     { minXp: 4500, title: 'RHEL 10 Vault Architect', badge: 'MAX' }
   ]
 };
+
+// Attach server-verified Gumroad / Lemon Squeezy / VIP activation to the live app
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    const app = window.rhel10App;
+    if (!app) return;
+    app.activateLicenseKey = async function () {
+      const input = document.getElementById('license-key-input');
+      const msg = document.getElementById('license-msg');
+      const btn = document.getElementById('btn-activate-key');
+      const key = (input?.value || '').trim();
+      if (!key) {
+        if (msg) { msg.textContent = 'Enter your Pro license key from Gumroad.'; msg.className = 'lic-msg err'; }
+        return;
+      }
+      if (btn) btn.disabled = true;
+      if (msg) { msg.textContent = 'Verifying license key with Gumroad...'; msg.className = 'lic-msg'; }
+      try {
+        const resp = await fetch('/api/verify-license', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ licenseKey: key })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data.valid) {
+          this.state.isPro = true;
+          this.state.licenseKey = key;
+          this.saveState();
+          this.renderExamTaskGrid();
+          if (msg) { msg.textContent = 'Pro Vault unlocked! All wings & the full EX200 Exam are active.'; msg.className = 'lic-msg ok'; }
+          setTimeout(() => document.getElementById('upgrade-modal')?.classList.add('hidden'), 900);
+        } else if (msg) {
+          msg.textContent = data.error || 'Invalid license key. Check your Gumroad receipt.';
+          msg.className = 'lic-msg err';
+        }
+      } catch (_) {
+        if (msg) { msg.textContent = 'Unable to reach license server. Try again shortly.'; msg.className = 'lic-msg err'; }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+  }, 50);
+});
