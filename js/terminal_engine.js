@@ -631,6 +631,9 @@
 
       if (nextIdx !== -1 && this.activeMode !== 'timetrial') {
         const nextStep = q.steps[nextIdx];
+        if (document.getElementById('quest-workbench')?.classList.contains('open')) {
+          window.studioVoice?.speakQuestion(nextStep.label);
+        }
         const stepCmd = (q.solution || []).find((c) => nextStep.pattern.test(c)) || (q.solution || [])[nextIdx] || '';
         document.getElementById('btn-step-insert')?.addEventListener('click', () => {
           this.mainTerm?.insertCommand(stepCmd);
@@ -643,6 +646,7 @@
       }
 
       if (matched.every(Boolean)) {
+        window.studioVoice?.playComplete();
         this.completeActiveQuest();
       }
     }

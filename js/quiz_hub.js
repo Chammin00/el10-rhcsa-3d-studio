@@ -86,6 +86,7 @@
               <div id="qh-title" style="font-size:17px;font-weight:700;color:#fff;margin-top:2px;">Flag Blitz</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
+              <button id="qh-voice" data-voice-toggle style="padding:5px 10px;border-radius:6px;background:#1e293b;border:1px solid #334155;color:#cbd5e1;font:700 11px monospace;cursor:pointer;">Voice: OFF</button>
               <span id="qh-stats" style="font:700 12px monospace;color:#6ee7b7;">Score: 0 | Streak: 0x</span>
               <button id="qh-close" style="padding:6px 13px;border-radius:7px;background:rgba(239,68,68,0.26);border:1.5px solid #ef4444;color:#fecaca;font:700 11.5px monospace;cursor:pointer;">EXIT [ESC]</button>
             </div>
@@ -111,6 +112,11 @@
       document.body.appendChild(wrap);
 
       document.getElementById('qh-close').addEventListener('click', () => this.close());
+      document.getElementById('qh-voice').addEventListener('click', () => {
+        const on = window.studioVoice?.toggleVoice();
+        const cur = QUIZ_MODES[this.modeKey]?.questions[this.qIdx];
+        if (on && cur) window.studioVoice?.speakQuestion(cur.q);
+      });
       document.getElementById('qh-redo').addEventListener('click', () => this.open(this.modeKey));
       document.getElementById('qh-next').addEventListener('click', () => { this.qIdx++; this._render(); });
       wrap.querySelectorAll('.qh-tab').forEach((b) => {
@@ -135,6 +141,7 @@
     }
 
     close() {
+      window.studioVoice?.stop();
       document.getElementById('quiz-hub-modal').style.display = 'none';
     }
 
@@ -168,6 +175,7 @@
       const item = m.questions[this.qIdx];
       document.getElementById('qh-progress').textContent = `QUESTION ${this.qIdx + 1} OF ${m.questions.length}`;
       document.getElementById('qh-question').textContent = item.q;
+      window.studioVoice?.speakQuestion(item.q);
       const optBox = document.getElementById('qh-options');
       optBox.innerHTML = item.opts.map((opt, idx) =>
         `<button type="button" data-idx="${idx}" style="text-align:left;padding:11px 14px;border-radius:8px;background:#11192c;border:1px solid #334155;color:#f1f5f9;font:600 13.5px monospace;cursor:pointer;">${String.fromCharCode(65 + idx)}.  ${opt}</button>`
@@ -182,6 +190,7 @@
           if (ok) {
             this.streak++;
             this.score += 100 + this.streak * 15;
+            window.studioVoice?.playSuccess();
             btn.style.background = 'rgba(16,185,129,0.24)';
             btn.style.borderColor = '#10b981';
             expEl.style.background = 'rgba(16,185,129,0.14)';
@@ -190,6 +199,7 @@
             expEl.textContent = 'CORRECT! ' + item.why;
           } else {
             this.streak = 0;
+            window.studioVoice?.playError();
             btn.style.background = 'rgba(239,68,68,0.24)';
             btn.style.borderColor = '#ef4444';
             const rightBtn = optBox.querySelector(`button[data-idx="${item.ans}"]`);

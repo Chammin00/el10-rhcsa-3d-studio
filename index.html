@@ -24,6 +24,7 @@
   <script src="data/room_stations.js" defer></script>
   <script src="js/model_factory.js" defer></script>
   <script src="js/studio_scene.js" defer></script>
+  <script src="js/voice_and_sfx.js" defer></script>
   <script src="js/lecture_hall.js" defer></script>
   <script src="js/quiz_hub.js" defer></script>
   <script src="js/station_modals.js" defer></script>
@@ -204,6 +205,7 @@
           <h2 id="q-title" class="q-title">Select a Quest</h2>
         </div>
         <div class="wb-top-btns">
+          <button id="btn-voice-term" data-voice-toggle class="btn-mini" title="Optional female voice reads active question only" onclick="window.studioVoice?.toggleVoice()">Voice: OFF</button>
           <button id="btn-redo-quest" class="btn-mini btn-accent" title="Reset and redo this lab from Step 1">Redo</button>
           <button id="btn-reboot-check" class="btn-mini" title="Audit EX200 post-reboot persistence traps">Reboot Check</button>
           <button id="btn-how-term" class="btn-mini">How This Works</button>
